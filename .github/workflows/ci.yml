@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # there are no dependencies to cache
+      - name: gofmt
+        run: |
+          files="$(gofmt -l .)"
+          echo "$files"
+          test -z "$files"
+      - run: go vet ./...
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - run: go test -race ./...
+      - run: go test -run '^$' -fuzz FuzzPolygonJSON -fuzztime 20s ./geo
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
